@@ -47,3 +47,13 @@ module "rds" {
 module "iam" {
   source = "./modules/iam"
 }
+
+terraform {
+  backend "s3" {
+    bucket         = "my-terraform-states-mohamed-webportal"
+    key            = "webportal/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "terraform-locks-webportal"
+    encrypt        = true
+  }
+}

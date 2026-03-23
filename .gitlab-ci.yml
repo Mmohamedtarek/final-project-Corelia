@@ -1,3 +1,90 @@
-test:
+#image: docker:24.0.5
+
+services:
+  - name: docker:24.0.5-dind
+    command: ["--host=tcp://0.0.0.0:2375", "--tls=false"]
+
+variables:
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_DRIVER: overlay2
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+
+stages:
+  - build
+  - scan
+  - push
+  - infra
+  - deploy
+
+# 🔨 BUILD
+
+build_api:
+  stage: build
   script:
     - docker info
+    - docker build -t api:latest ./app/api
+  only: [main]
+  tags: [docker]
+
+build_auth:
+  stage: build
+  script:
+    - docker build -t auth:latest ./app/auth
+  only: [main]
+  tags: [docker]
+
+build_frontend:
+  stage: build
+  script:
+    - docker build -t frontend:v1 ./frontend
+  only: [main]
+  tags: [docker]
+
+# 🔍 TRIVY
+
+trivy_scan:
+  stage: scan
+  image: aquasec/trivy:latest
+  script:
+    - trivy image --severity HIGH,CRITICAL api:latest
+    - trivy image --severity HIGH,CRITICAL auth:latest
+    - trivy image --severity HIGH,CRITICAL frontend:v1
+  allow_failure: true
+  only: [main]
+
+# 🚀 PUSH TO ECR
+
+push_to_ecr:
+  stage: push
+  image: amazon/aws-cli:2.13.11
+  script:
+    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+    - docker tag api:latest $ECR_REGISTRY/api:latest
+    - docker tag auth:latest $ECR_REGISTRY/auth:latest
+    - docker tag frontend:v1 $ECR_REGISTRY/frontend:v1
+    - docker push $ECR_REGISTRY/api:latest
+    - docker push $ECR_REGISTRY/auth:latest
+    - docker push $ECR_REGISTRY/frontend:v1
+  only: [main]
+
+# 🏗️ TERRAFORM
+
+terraform_apply:
+  stage: infra
+  image: hashicorp/terraform:latest
+  script:
+    - cd terraform
+    - terraform init
+    - terraform apply -auto-approve
+  only: [main]
+
+# 🚀 DEPLOY ECS
+
+deploy_ecs:
+  stage: deploy
+  image: amazon/aws-cli:2.13.11
+  script:
+    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE --force-new-deployment
+    
+  only: [main]

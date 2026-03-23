@@ -17,7 +17,8 @@ stages:
   - infra
   - deploy
 
-# BUILD STAGE
+# BUILD
+
 build_api:
   stage: build
   script:
@@ -52,75 +53,90 @@ build_frontend:
   tags: [docker]
 
 # TRIVY SCAN
+
 trivy_scan:
   stage: scan
   image: docker:24.0.5
   services:
-    - name: docker:24.0.5-dind
-      command: ["--host=tcp://0.0.0.0:2375", "--tls=false"]
+    - docker:24.0.5-dind
+
   variables:
-    DOCKER_HOST: tcp://docker:2375
+    DOCKER_HOST: tcp://docker:2375/
     DOCKER_TLS_CERTDIR: ""
+
   before_script:
     - apk add --no-cache curl
     - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
     - docker load -i api.tar
     - docker load -i auth.tar
     - docker load -i frontend.tar
+
   script:
-    - trivy image --severity HIGH,CRITICAL api:latest > trivy-api-report.txt || true
-    - trivy image --severity HIGH,CRITICAL auth:latest > trivy-auth-report.txt || true
-    - trivy image --severity HIGH,CRITICAL frontend:v1 > trivy-frontend-report.txt || true
-  artifacts:
-    paths:
-      - trivy-api-report.txt
-      - trivy-auth-report.txt
-      - trivy-frontend-report.txt
+    - trivy image --severity HIGH,CRITICAL api:latest > trivy-api.txt || true
+    - trivy image --severity HIGH,CRITICAL auth:latest > trivy-auth.txt || true
+    - trivy image --severity HIGH,CRITICAL frontend:v1 > trivy-frontend.txt || true
+
   dependencies:
     - build_api
     - build_auth
     - build_frontend
+
+  artifacts:
+    paths:
+      - trivy-api.txt
+      - trivy-auth.txt
+      - trivy-frontend.txt
+
   only: [main]
 
 # PUSH TO ECR
+
 push_to_ecr:
   stage: push
-  image: amazon/aws-cli:2.13.11
+  image: docker:24.0.5
   services:
-    - name: docker:24.0.5-dind
-      command: ["--host=tcp://0.0.0.0:2375", "--tls=false"]
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    - docker:24.0.5-dind
+
   before_script:
+    - apk add --no-cache python3 py3-pip
+    - pip install awscli --break-system-packages
+
     - docker load -i api.tar
     - docker load -i auth.tar
     - docker load -i frontend.tar
-    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
   script:
+    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
     - docker tag api:latest $ECR_REGISTRY/api:latest
     - docker tag auth:latest $ECR_REGISTRY/auth:latest
     - docker tag frontend:v1 $ECR_REGISTRY/frontend:v1
+
     - docker push $ECR_REGISTRY/api:latest
     - docker push $ECR_REGISTRY/auth:latest
     - docker push $ECR_REGISTRY/frontend:v1
+
   dependencies:
     - build_api
     - build_auth
     - build_frontend
+
   only: [main]
 
-# TERRAFORM (INFRA)
+# TERRAFORM
+
 terraform_apply:
   stage: infra
   image: hashicorp/terraform:latest
   script:
     - cd terraform
-    - terraform init -input=false
+    - terraform init  -input=false
     - terraform apply -auto-approve -input=false
   only: [main]
 
-#  DEPLOY ECS
+# DEPLOY ECS
+
 deploy_ecs:
   stage: deploy
   image: amazon/aws-cli:2.13.11

@@ -16,6 +16,9 @@ stages:
   - infra
   - deploy
 
+before_script:
+  - docker login -u "$DOCKER_USERNAME" -p "$DOCKER_PASSWORD"
+
 # 🔨 BUILD STAGE
 build_api:
   stage: build

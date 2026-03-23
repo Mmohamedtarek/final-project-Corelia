@@ -1,13 +1,14 @@
 image: docker:24.0.5
 
 services:
-  - docker:24.0.5-dind
+  - name: docker:24.0.5-dind
+    command: ["--host=tcp://0.0.0.0:2375", "--tls=false"]
 
 variables:
-  DOCKER_TLS_CERTDIR: ""        # Disable TLS
   DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
   DOCKER_DRIVER: overlay2
-  IMAGE_TAG: $CI_COMMIT_SHORT_SHA 
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
 
 stages:
   - build
@@ -16,38 +17,32 @@ stages:
   - infra
   - deploy
 
-before_script:
-  - docker login -u "$DOCKER_USERNAME" -p "$DOCKER_PASSWORD"
+# 🔨 BUILD
 
-# 🔨 BUILD STAGE
 build_api:
   stage: build
   script:
+    - docker info
     - docker build -t api:latest ./app/api
-  only:
-    - main
-  tags:
-    - api
+  only: [main]
+  tags: [docker]
 
 build_auth:
   stage: build
   script:
     - docker build -t auth:latest ./app/auth
-  only:
-    - main
-  tags:
-    - auth
+  only: [main]
+  tags: [docker]
 
 build_frontend:
   stage: build
   script:
     - docker build -t frontend:v1 ./frontend
-  only:
-    - main
-  tags:
-    - frontend
+  only: [main]
+  tags: [docker]
 
-# 🔍 TRIVY SCAN
+# 🔍 TRIVY
+
 trivy_scan:
   stage: scan
   image: aquasec/trivy:latest
@@ -55,11 +50,11 @@ trivy_scan:
     - trivy image --severity HIGH,CRITICAL api:latest
     - trivy image --severity HIGH,CRITICAL auth:latest
     - trivy image --severity HIGH,CRITICAL frontend:v1
-  only:
-    - main
   allow_failure: true
+  only: [main]
 
-# PUSH TO ECR (AWS CLI Image Used)
+# 🚀 PUSH TO ECR
+
 push_to_ecr:
   stage: push
   image: amazon/aws-cli:2.13.11
@@ -71,10 +66,10 @@ push_to_ecr:
     - docker push $ECR_REGISTRY/api:latest
     - docker push $ECR_REGISTRY/auth:latest
     - docker push $ECR_REGISTRY/frontend:v1
-  only:
-    - main
+  only: [main]
 
-# TERRAFORM (INFRA)
+# 🏗️ TERRAFORM
+
 terraform_apply:
   stage: infra
   image: hashicorp/terraform:latest
@@ -82,14 +77,14 @@ terraform_apply:
     - cd terraform
     - terraform init
     - terraform apply -auto-approve
-  only:
-    - main
+  only: [main]
 
-# DEPLOY TO ECS
+# 🚀 DEPLOY ECS
+
 deploy_ecs:
   stage: deploy
   image: amazon/aws-cli:2.13.11
   script:
     - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE --force-new-deployment
-  only:
-    - main
+    
+  only: [main]

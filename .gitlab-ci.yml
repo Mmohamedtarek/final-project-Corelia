@@ -130,9 +130,7 @@ terraform_apply:
   stage: infra
   image: hashicorp/terraform:latest
   script:
-    - cd terraform
-    - terraform init  -input=false
-    - terraform apply -auto-approve -input=false
+    - /bin/sh -c "cd terraform && terraform init -input=false && terraform apply -auto-approve -input=false"
   only: [main]
 
 # DEPLOY ECS

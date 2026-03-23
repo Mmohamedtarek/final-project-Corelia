@@ -17,7 +17,7 @@ stages:
   - infra
   - deploy
 
-# BUILD STAGE
+# 🔨 BUILD STAGE
 build_api:
   stage: build
   script:
@@ -40,7 +40,7 @@ build_frontend:
   only: [main]
   tags: [docker]
 
-# SCAN STAGE
+# 🔍 SCAN STAGE
 trivy_scan:
   stage: scan
   image: docker:24.0.5

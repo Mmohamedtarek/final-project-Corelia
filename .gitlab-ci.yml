@@ -3,11 +3,6 @@ image: docker:24.0.5
 services:
   - docker:24.0.5-dind
 
-variables:
-  DOCKER_DRIVER: overlay2
-  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
-  DOCKER_TLS_CERTDIR: "" # Disable TLS for Docker-in-Docker
-
 stages:
   - build
   - scan
@@ -67,7 +62,7 @@ trivy_scan:
 push_to_ecr:
   stage: push
   script:
-    - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
     - docker tag api:latest $ECR_REGISTRY/api:latest
     - docker tag auth:latest $ECR_REGISTRY/auth:latest
     - docker tag frontend:v1 $ECR_REGISTRY/frontend:v1
@@ -89,26 +84,11 @@ terraform_apply:
   only:
     - main
 
-#  DEPLOY TO ECS (FOR ALL MICROSERVICES)
+# DEPLOY TO ECS
 
-deploy_api:
+deploy_ecs:
   stage: deploy
   script:
-    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE_API --force-new-deployment
+    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE --force-new-deployment
   only:
     - main
-
-deploy_auth:
-  stage: deploy
-  script:
-    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE_AUTH --force-new-deployment
-  only:
-    - main
-
-deploy_frontend:
-  stage: deploy
-  script:
-    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE_FRONTEND --force-new-deployment
-  only:
-    - main
-  

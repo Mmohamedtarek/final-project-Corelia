@@ -126,12 +126,19 @@ push_to_ecr:
 
 # TERRAFORM
 
+# TERRAFORM
+
 terraform_apply:
   stage: infra
-  image: hashicorp/terraform:latest
+  image: 
+    name: hashicorp/terraform:latest
+    entrypoint: [""] 
   script:
-    - /bin/sh -c "cd terraform && terraform init -input=false && terraform apply -auto-approve -input=false"
+    - cd terraform
+    - terraform init -input=false
+    - terraform apply -auto-approve -input=false
   only: [main]
+
 
 # DEPLOY ECS
 

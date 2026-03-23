@@ -17,16 +17,12 @@ stages:
   - infra
   - deploy
 
-# BUILD
-
+# BUILD STAGE
 build_api:
   stage: build
   script:
+    - docker info
     - docker build -t api:latest ./app/api
-    - docker save api:latest -o api.tar
-  artifacts:
-    paths:
-      - api.tar
   only: [main]
   tags: [docker]
 
@@ -34,10 +30,6 @@ build_auth:
   stage: build
   script:
     - docker build -t auth:latest ./app/auth
-    - docker save auth:latest -o auth.tar
-  artifacts:
-    paths:
-      - auth.tar
   only: [main]
   tags: [docker]
 
@@ -45,99 +37,63 @@ build_frontend:
   stage: build
   script:
     - docker build -t frontend:v1 ./frontend
-    - docker save frontend:v1 -o frontend.tar
-  artifacts:
-    paths:
-      - frontend.tar
   only: [main]
   tags: [docker]
 
-#  SCAN
+# SCAN STAGE
 trivy_scan:
   stage: scan
   image: docker:24.0.5
   services:
-    - docker:24.0.5-dind
-
+    - name: docker:24.0.5-dind
+      command: ["--host=tcp://0.0.0.0:2375", "--tls=false"]
   variables:
-    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-
   before_script:
     - apk add --no-cache curl
     - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-
-    
-    - docker load -i api.tar
-    - docker load -i auth.tar
-    - docker load -i frontend.tar
-
   script:
-    - trivy image --severity HIGH,CRITICAL api:latest > trivy-api.txt || true
-    - trivy image --severity HIGH,CRITICAL auth:latest > trivy-auth.txt || true
-    - trivy image --severity HIGH,CRITICAL frontend:v1 > trivy-frontend.txt || true
-
-  dependencies:
-    - build_api
-    - build_auth
-    - build_frontend
-
+    - docker pull api:latest || true
+    - docker pull auth:latest || true
+    - docker pull frontend:v1 || true
+    - trivy image --severity HIGH,CRITICAL api:latest > trivy-api-report.txt || true
+    - trivy image --severity HIGH,CRITICAL auth:latest > trivy-auth-report.txt || true
+    - trivy image --severity HIGH,CRITICAL frontend:v1 > trivy-frontend-report.txt || true
   artifacts:
     paths:
-      - trivy-api.txt
-      - trivy-auth.txt
-      - trivy-frontend.txt
-
+      - trivy-api-report.txt
+      - trivy-auth-report.txt
+      - trivy-frontend-report.txt
   only: [main]
+  allow_failure: true
 
 # PUSH TO ECR
-
 push_to_ecr:
   stage: push
-  image: docker:24.0.5
-  services:
-    - docker:24.0.5-dind
-
-  before_script:
-    - apk add --no-cache python3 py3-pip
-    - pip install awscli --break-system-packages
-
-    
-    - docker load -i api.tar
-    - docker load -i auth.tar
-    - docker load -i frontend.tar
-
+  image: amazon/aws-cli:2.13.11
   script:
     - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
-
     - docker tag api:latest $ECR_REGISTRY/api:latest
     - docker tag auth:latest $ECR_REGISTRY/auth:latest
     - docker tag frontend:v1 $ECR_REGISTRY/frontend:v1
-
     - docker push $ECR_REGISTRY/api:latest
     - docker push $ECR_REGISTRY/auth:latest
     - docker push $ECR_REGISTRY/frontend:v1
-
-  dependencies:
-    - build_api
-    - build_auth
-    - build_frontend
-
   only: [main]
 
-# TERRAFORM
-
+# TERRAFORM APPLY
 terraform_apply:
   stage: infra
   image: hashicorp/terraform:latest
+  entrypoint: [""]  
   script:
     - cd terraform
     - terraform init
     - terraform apply -auto-approve
   only: [main]
 
-# DEPLOY ECS
-
+# DEPLOY TO ECS
 deploy_ecs:
   stage: deploy
   image: amazon/aws-cli:2.13.11

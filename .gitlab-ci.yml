@@ -1,4 +1,4 @@
-#image: docker:24.0.5
+image: docker:24.0.5
 
 services:
   - name: docker:24.0.5-dind
@@ -17,13 +17,16 @@ stages:
   - infra
   - deploy
 
-# 🔨 BUILD
+# BUILD
 
 build_api:
   stage: build
   script:
-    - docker info
     - docker build -t api:latest ./app/api
+    - docker save api:latest -o api.tar
+  artifacts:
+    paths:
+      - api.tar
   only: [main]
   tags: [docker]
 
@@ -31,6 +34,10 @@ build_auth:
   stage: build
   script:
     - docker build -t auth:latest ./app/auth
+    - docker save auth:latest -o auth.tar
+  artifacts:
+    paths:
+      - auth.tar
   only: [main]
   tags: [docker]
 
@@ -38,37 +45,87 @@ build_frontend:
   stage: build
   script:
     - docker build -t frontend:v1 ./frontend
+    - docker save frontend:v1 -o frontend.tar
+  artifacts:
+    paths:
+      - frontend.tar
   only: [main]
   tags: [docker]
 
-# 🔍 TRIVY
-
+#  SCAN
 trivy_scan:
   stage: scan
-  image: aquasec/trivy:latest
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+
+  variables:
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_TLS_CERTDIR: ""
+
+  before_script:
+    - apk add --no-cache curl
+    - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
+    
+    - docker load -i api.tar
+    - docker load -i auth.tar
+    - docker load -i frontend.tar
+
   script:
-    - trivy image --severity HIGH,CRITICAL api:latest
-    - trivy image --severity HIGH,CRITICAL auth:latest
-    - trivy image --severity HIGH,CRITICAL frontend:v1
-  allow_failure: true
+    - trivy image --severity HIGH,CRITICAL api:latest > trivy-api.txt || true
+    - trivy image --severity HIGH,CRITICAL auth:latest > trivy-auth.txt || true
+    - trivy image --severity HIGH,CRITICAL frontend:v1 > trivy-frontend.txt || true
+
+  dependencies:
+    - build_api
+    - build_auth
+    - build_frontend
+
+  artifacts:
+    paths:
+      - trivy-api.txt
+      - trivy-auth.txt
+      - trivy-frontend.txt
+
   only: [main]
 
-# 🚀 PUSH TO ECR
+# PUSH TO ECR
 
 push_to_ecr:
   stage: push
-  image: amazon/aws-cli:2.13.11
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+
+  before_script:
+    - apk add --no-cache python3 py3-pip
+    - pip install awscli --break-system-packages
+
+    
+    - docker load -i api.tar
+    - docker load -i auth.tar
+    - docker load -i frontend.tar
+
   script:
     - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
     - docker tag api:latest $ECR_REGISTRY/api:latest
     - docker tag auth:latest $ECR_REGISTRY/auth:latest
     - docker tag frontend:v1 $ECR_REGISTRY/frontend:v1
+
     - docker push $ECR_REGISTRY/api:latest
     - docker push $ECR_REGISTRY/auth:latest
     - docker push $ECR_REGISTRY/frontend:v1
+
+  dependencies:
+    - build_api
+    - build_auth
+    - build_frontend
+
   only: [main]
 
-# 🏗️ TERRAFORM
+# TERRAFORM
 
 terraform_apply:
   stage: infra
@@ -79,12 +136,11 @@ terraform_apply:
     - terraform apply -auto-approve
   only: [main]
 
-# 🚀 DEPLOY ECS
+# DEPLOY ECS
 
 deploy_ecs:
   stage: deploy
   image: amazon/aws-cli:2.13.11
   script:
     - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE --force-new-deployment
-    
   only: [main]

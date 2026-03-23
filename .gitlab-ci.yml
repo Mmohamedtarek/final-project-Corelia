@@ -49,7 +49,6 @@ build_frontend:
   tags:
     - frontend
 
-
 # 🔍 TRIVY SCAN
 
 trivy_scan:
@@ -68,18 +67,15 @@ trivy_scan:
 push_to_ecr:
   stage: push
   script:
-    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
-
+    - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
     - docker tag api:latest $ECR_REGISTRY/api:latest
     - docker tag auth:latest $ECR_REGISTRY/auth:latest
     - docker tag frontend:v1 $ECR_REGISTRY/frontend:v1
-
     - docker push $ECR_REGISTRY/api:latest
     - docker push $ECR_REGISTRY/auth:latest
     - docker push $ECR_REGISTRY/frontend:v1
   only:
     - main
-
 
 # TERRAFORM (INFRA)
 
@@ -93,14 +89,26 @@ terraform_apply:
   only:
     - main
 
-#  DEPLOY TO ECS
+#  DEPLOY TO ECS (FOR ALL MICROSERVICES)
 
-deploy_ecs:
+deploy_api:
   stage: deploy
   script:
-    - aws ecs update-service \
-        --cluster $ECS_CLUSTER \
-        --service $ECS_SERVICE \
-        --force-new-deployment
+    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE_API --force-new-deployment
   only:
     - main
+
+deploy_auth:
+  stage: deploy
+  script:
+    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE_AUTH --force-new-deployment
+  only:
+    - main
+
+deploy_frontend:
+  stage: deploy
+  script:
+    - aws ecs update-service --cluster $ECS_CLUSTER --service $ECS_SERVICE_FRONTEND --force-new-deployment
+  only:
+    - main
+  

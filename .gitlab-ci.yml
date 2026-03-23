@@ -132,11 +132,11 @@ terraform_apply:
   stage: infra
   image: 
     name: hashicorp/terraform:latest
-    entrypoint: [""] 
+    entrypoint: [""]
   script:
     - cd terraform
     - terraform init -input=false
-    - terraform apply -auto-approve -input=false
+    - terraform apply -auto-approve -input=false -var="project_name=webportal" -var="vpc_cidr=10.0.0.0/16"
   only: [main]
 
 

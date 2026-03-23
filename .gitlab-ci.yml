@@ -54,9 +54,6 @@ trivy_scan:
     - apk add --no-cache curl
     - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
   script:
-    - docker pull api:latest || true
-    - docker pull auth:latest || true
-    - docker pull frontend:v1 || true
     - trivy image --severity HIGH,CRITICAL api:latest > trivy-api-report.txt || true
     - trivy image --severity HIGH,CRITICAL auth:latest > trivy-auth-report.txt || true
     - trivy image --severity HIGH,CRITICAL frontend:v1 > trivy-frontend-report.txt || true
@@ -82,18 +79,17 @@ push_to_ecr:
     - docker push $ECR_REGISTRY/frontend:v1
   only: [main]
 
-# TERRAFORM APPLY
+#  TERRAFORM APPLY
 terraform_apply:
   stage: infra
   image: hashicorp/terraform:latest
-  entrypoint: [""]  
   script:
     - cd terraform
-    - terraform init
-    - terraform apply -auto-approve
+    - terraform init -input=false
+    - terraform apply -auto-approve -input=false
   only: [main]
 
-# DEPLOY TO ECS
+# DEPLOY ECS
 deploy_ecs:
   stage: deploy
   image: amazon/aws-cli:2.13.11

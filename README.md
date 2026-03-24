@@ -1,93 +1,332 @@
-# final-project-Corelia
+# 🚀 Production-Ready Microservices Deployment on AWS
 
+![Architecture Diagram](./assets/architecture.png)  
 
+---
 
-## Getting started
+## 📌 Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+This project demonstrates a **production-grade microservices architecture** deployed on AWS using:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Dockerized Services
+- Amazon ECS Fargate
+- Application Load Balancer (ALB)
+- Amazon RDS (PostgreSQL)
+- Terraform (Infrastructure as Code)
+- GitLab CI/CD Pipeline
+- Trivy Security Scanning
+- Amazon ECR (Container Registry)
 
-## Add your files
+The system is designed to be:
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- **Scalable**
+- **Secure**
+- **Fully Automated**
+- **Cost-Efficient**
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/mo.tarek1042000/final-project-corelia.git
-git branch -M main
-git push -uf origin main
-```
+---
 
-## Integrate with your tools
+## 🏗️ Architecture Explanation
 
-* [Set up project integrations](https://gitlab.com/mo.tarek1042000/final-project-corelia/-/settings/integrations)
+The architecture follows a **layered and secure design**:
 
-## Collaborate with your team
+### 🔹 Entry Layer
+- Users access the system via **HTTP/HTTPS**.
+- Requests are routed through **Application Load Balancer (ALB)**.
+- ALB handles:
+  - Path-based routing:
+    - `/` → Frontend
+    - `/api` → API Service
+    - `/auth` → Auth Service
+  - Health checks
+  - SSL termination
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### 🔹 Compute Layer (ECS Fargate)
+- All services run as **serverless containers** inside ECS:
+  - Frontend Service
+  - API Service
+  - Auth Service
 
-## Test and Deploy
+**Advantages:**
+- No server management
+- Auto-scaling ready
+- Isolated containers
 
-Use the built-in continuous integration in GitLab.
+### 🔹 Data Layer
+- **Amazon RDS (mysql)**
+  - Runs in a private subnet
+  - Not publicly accessible
+  - Connected only to ECS services via Security Groups
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+### 🔹 Container Registry
+- **Amazon ECR**
+  - Stores Docker images for:
+    - frontend
+    - api
+    - auth
+  - Used during deployment
 
-***
+### 🔹 Infrastructure Layer
+- **Terraform** provisions:
+  - VPC
+  - Subnets
+  - ALB
+  - ECS Cluster
+  - RDS
+- Remote state stored in **S3 Bucket** (with locking)
 
-# Editing this README
+### 🔹 Monitoring & Logging
+- **Amazon CloudWatch**
+  - Container logs
+  - ALB metrics
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+---
 
-## Suggestions for a good README
+## 🔁 CI/CD Pipeline (GitLab)
+The pipeline is fully automated and triggered on:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+git push origin main
 
-## Name
-Choose a self-explaining name for your project.
+🔹 Pipeline Stages
+1️⃣ Build Stage
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Build Docker images:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+docker build -t api:latest ./app/api
+docker build -t auth:latest ./app/auth
+docker build -t frontend:v1 ./frontend
+2️⃣ Security Scan (Trivy)
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Scan images for vulnerabilities:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+trivy image --severity HIGH,CRITICAL api:latest
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+📊 Trivy Scan Results
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+API Scan
+<< Python (python-pkg)
+===================
+Total: 2 (HIGH: 2, CRITICAL: 0)
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+┌──────────────────┬────────────────┬──────────┬──────────┬───────────────────┬───────────────┬────────────────────────────────────────────────┐
+│     Library      │ Vulnerability  │ Severity │  Status  │ Installed Version │ Fixed Version │                     Title                      │
+├──────────────────┼────────────────┼──────────┼──────────┼───────────────────┼───────────────┼────────────────────────────────────────────────┤
+│ ecdsa (METADATA) │ CVE-2024-23342 │ HIGH     │ affected │ 0.19.1            │               │ python-ecdsa: vulnerable to the Minerva attack │
+│                  │                │          │          │                   │               │ https://avd.aquasec.com/nvd/cve-2024-23342     │
+│                  │                │          │          │                   ├───────────────┤                                                │
+│                  │                │          │          │                   │               │                                                │
+│                  │                │          │          │                   │               │                                                │
+└──────────────────┴────────────────┴──────────┴──────────┴───────────────────┴───────────────┴────────────────────────────────────────────────┘ >>
+Auth Scan
+<< Python (python-pkg)
+===================
+Total: 2 (HIGH: 2, CRITICAL: 0)
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+┌──────────────────┬────────────────┬──────────┬──────────┬───────────────────┬───────────────┬────────────────────────────────────────────────┐
+│     Library      │ Vulnerability  │ Severity │  Status  │ Installed Version │ Fixed Version │                     Title                      │
+├──────────────────┼────────────────┼──────────┼──────────┼───────────────────┼───────────────┼────────────────────────────────────────────────┤
+│ ecdsa (METADATA) │ CVE-2024-23342 │ HIGH     │ affected │ 0.19.1            │               │ python-ecdsa: vulnerable to the Minerva attack │
+│                  │                │          │          │                   │               │ https://avd.aquasec.com/nvd/cve-2024-23342     │
+│                  │                │          │          │                   ├───────────────┤                                                │
+│                  │                │          │          │                   │               │                                                │
+│                  │                │          │          │                   │               │                                                │
+└──────────────────┴────────────────┴──────────┴──────────┴───────────────────┴───────────────┴────────────────────────────────────────────────┘ >>
+Frontend Scan
+<< frontend:v1 (alpine 3.21.3)
+===========================
+Total: 20 (HIGH: 15, CRITICAL: 5)
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+┌────────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│  Library   │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                             │
+├────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libcrypto3 │ CVE-2025-15467 │ CRITICAL │ fixed  │ 3.3.3-r0          │ 3.3.6-r0      │ openssl: OpenSSL: Remote code execution or Denial of Service │
+│            │                │          │        │                   │               │ via oversized Initialization...                              │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-15467                   │
+│            ├────────────────┼──────────┤        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-69419 │ HIGH     │        │                   │               │ openssl: OpenSSL: Arbitrary code execution due to            │
+│            │                │          │        │                   │               │ out-of-bounds write in PKCS#12 processing...                 │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-69419                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-69421 │          │        │                   │               │ openssl: OpenSSL: Denial of Service via malformed PKCS#12    │
+│            │                │          │        │                   │               │ file processing                                              │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-69421                   │
+├────────────┼────────────────┼──────────┤        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libexpat   │ CVE-2026-32767 │ CRITICAL │        │ 2.7.0-r0          │ 2.7.5-r0      │ SiYuan: Authorization Bypass Allows Arbitrary SQL Execution  │
+│            │                │          │        │                   │               │ via Search API                                               │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-32767                   │
+│            ├────────────────┼──────────┤        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│            │ CVE-2026-25210 │ HIGH     │        │                   │ 2.7.4-r0      │ libexpat: libexpat: Information disclosure and data          │
+│            │                │          │        │                   │               │ integrity issues due to integer overflow...                  │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-25210                   │
+├────────────┼────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libpng     │ CVE-2025-64720 │          │        │ 1.6.47-r0         │ 1.6.53-r0     │ libpng: LIBPNG buffer overflow                               │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-64720                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-65018 │          │        │                   │               │ libpng: LIBPNG heap buffer overflow                          │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-65018                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-66293 │          │        │                   │               │ libpng: LIBPNG out-of-bounds read in                         │
+│            │                │          │        │                   │               │ png_image_read_composite                                     │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-66293                   │
+│            ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│            │ CVE-2026-22695 │          │        │                   │ 1.6.54-r0     │ libpng: libpng: Denial of service and information disclosure │
+│            │                │          │        │                   │               │ via heap buffer over-read...                                 │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-22695                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2026-22801 │          │        │                   │               │ libpng: libpng: Information disclosure and denial of service │
+│            │                │          │        │                   │               │ via integer truncation in...                                 │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-22801                   │
+│            ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│            │ CVE-2026-25646 │          │        │                   │ 1.6.55-r0     │ libpng: LIBPNG has a heap buffer overflow in                 │
+│            │                │          │        │                   │               │ png_set_quantize                                             │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2026-25646                   │
+├────────────┼────────────────┼──────────┤        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3    │ CVE-2025-15467 │ CRITICAL │        │ 3.3.3-r0          │ 3.3.6-r0      │ openssl: OpenSSL: Remote code execution or Denial of Service │
+│            │                │          │        │                   │               │ via oversized Initialization...                              │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-15467                   │
+│            ├────────────────┼──────────┤        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-69419 │ HIGH     │        │                   │               │ openssl: OpenSSL: Arbitrary code execution due to            │
+│            │                │          │        │                   │               │ out-of-bounds write in PKCS#12 processing...                 │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-69419                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-69421 │          │        │                   │               │ openssl: OpenSSL: Denial of Service via malformed PKCS#12    │
+│            │                │          │        │                   │               │ file processing                                              │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-69421                   │
+├────────────┼────────────────┼──────────┤        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libxml2    │ CVE-2025-49794 │ CRITICAL │        │ 2.13.4-r5         │ 2.13.9-r0     │ libxml: Heap use after free (UAF) leads to Denial of service │
+│            │                │          │        │                   │               │ (DoS)...                                                     │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-49794                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-49796 │          │        │                   │               │ libxml: Type confusion leads to Denial of service (DoS)      │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-49796                   │
+│            ├────────────────┼──────────┤        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-32414 │ HIGH     │        │                   │ 2.13.4-r6     │ libxml2: Out-of-Bounds Read in libxml2                       │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-32414                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-32415 │          │        │                   │               │ libxml2: Out-of-bounds Read in xmlSchemaIDCFillNodeTables    │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-32415                   │
+│            ├────────────────┤          │        │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-49795 │          │        │                   │ 2.13.9-r0     │ libxml: Null pointer dereference leads to Denial of service  │
+│            │                │          │        │                   │               │ (DoS)                                                        │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-49795                   │
+│            ├────────────────┤          │        │                   │               ├──────────────────────────────────────────────────────────────┤
+│            │ CVE-2025-6021  │          │        │                   │               │ libxml2: Integer Overflow in xmlBuildQName() Leads to Stack  │
+│            │                │          │        │                   │               │ Buffer Overflow in libxml2...                                │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-6021                    │
+└────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘ >>
+3️⃣ Push to Amazon ECR
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Authenticate with AWS and push images:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+docker push $ECR_REGISTRY/api:latest
+docker push $ECR_REGISTRY/auth:latest
+docker push $ECR_REGISTRY/frontend:v1
+4️⃣ Infrastructure Provisioning
+terraform init
+terraform apply -auto-approve
+5️⃣ Deployment (ECS)
 
-## License
-For open source projects, say how it is licensed.
+Force new deployment:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+aws ecs update-service \
+  --cluster $ECS_CLUSTER \
+  --service $ECS_SERVICE \
+  --force-new-deployment
+⚙️ Implementation Details
+🔸 Networking
+Custom VPC: 10.0.0.0/16
+Public Subnet: ALB
+Private Subnet: ECS Services, RDS
+🔸 Security
+Security Groups:
+ALB → Public (80/443)
+ECS → Only from ALB
+RDS → Only from ECS
+IAM Roles:
+ECS Task Role
+ECS Execution Role
+No public DB access ✅
+💰 Cost Optimization
+✅ ECS Fargate (No EC2 costs)
+✅ Minimal resource allocation for containers
+✅ Single-AZ RDS (cost reduction)
+✅ On-demand only
+✅ Optional S3 lifecycle policies
+✅ CloudWatch logs retention with expiration
+📦 Project Structure
+.
+├── app/
+│   ├── api/
+│   ├── auth/
+├── frontend/
+└── terraform/
+    ├── main.tf
+    ├── modules
+    |    ├── alb
+    |    |    ├── main.tf
+    |    |    ├── outputs.tf
+    |    |    └── variables.tf
+    |    ├── ecr
+    |    |    ├── main.tf
+    |    |    └── outputs.tf
+    |    |
+    |    ├── ecs
+    |    │    ├── main.tf
+    |    │    └── variables.tf
+    |    ├── iam
+    |    │    ├── main.tf
+    |    │    └── outputs.tf
+    |    ├── rds
+    |    │    ├── main.tf
+    |    │    ├── outputs.tf
+    |    │    └── variables.tf
+    |    ├── security
+    |    │    ├── main.tf
+    |    │    ├── outputs.tf
+    |    │    └── variables.tf
+    |    └── vpc
+    |         ├── main.tf
+    |         ├── outputs.tf
+    |         ├── route_tables.tf
+    |         └── variables.tf
+    ├── outputs.tf
+    ├── provider.tf
+    ├── terraform.tfstate
+    ├── terraform.tfstate.backup
+    └── variables.tf
+🚀 How to Run
+
+1️⃣ Clone the repository:
+
+git clone https://github.com/your-repo/project.git
+cd project
+
+2️⃣ Deploy Infrastructure:
+
+cd terraform
+terraform init
+terraform apply -auto-approve
+
+3️⃣ Trigger CI/CD:
+
+git push origin main
+📈 Key Features
+Fully automated CI/CD pipeline
+Infrastructure as Code (Terraform)
+Secure microservices architecture
+Integrated vulnerability scanning
+Production-ready deployment
+Scalable design
+📌 Notes
+Ensure AWS credentials are configured.
+Ensure GitLab variables are set:
+AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY
+ECR_REGISTRY
+ECS_CLUSTER
+ECS_SERVICE
+👨‍💻 Author
+
+Mohamed Tarek
+DevOps Engineer

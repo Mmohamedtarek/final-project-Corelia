@@ -171,19 +171,20 @@ aws ecs update-service \
 - ✅ Optional S3 lifecycle policies
 - ✅ CloudWatch logs retention with expiration
 ### 📦 Project Structure
+```bash
 .
 ├── app/
-│   ├── api/
-│   └── auth/
-├── frontend/
-└── terraform/
-    ├── main.tf
-    ├── provider.tf
-    ├── outputs.tf
-    ├── variables.tf
-    ├── terraform.tfstate
-    ├── terraform.tfstate.backup
-    └── modules/
+│   ├── api/                                                                                                 
+│   └── auth/                                                                                                
+├── frontend/                                                                                                
+└── terraform/                                                                                               
+    ├── main.tf                                                                                              
+    ├── provider.tf                                                                                          
+    ├── outputs.tf                                                                                           
+    ├── variables.tf                                                                                         
+    ├── terraform.tfstate                                                                                    
+    ├── terraform.tfstate.backup                                                                             
+    └── modules/                                                                                             
         ├── alb/
         │   ├── main.tf
         │   ├── outputs.tf
@@ -210,6 +211,7 @@ aws ecs update-service \
             ├── outputs.tf
             ├── route_tables.tf
             └── variables.tf
+```
 ## 🚀 How to Run
 
 ### 1️⃣ Clone the repository:

@@ -151,66 +151,66 @@ aws ecs update-service \
 ```
 ## ⚙️ Implementation Details
 ### 🔸 Networking
-Custom VPC: 10.0.0.0/16
-Public Subnet: ALB
-Private Subnet: ECS Services, RDS
+- Custom VPC: 10.0.0.0/16
+- Public Subnet: ALB
+- Private Subnet: ECS Services, RDS
 ### 🔸 Security
-Security Groups:
-ALB → Public (80/443)
-ECS → Only from ALB
-RDS → Only from ECS
-IAM Roles:
-ECS Task Role
-ECS Execution Role
-No public DB access ✅
+- Security Groups:
+- ALB → Public (80/443)
+- ECS → Only from ALB
+- RDS → Only from ECS
+- IAM Roles:
+- ECS Task Role
+- ECS Execution Role
+- No public DB access ✅
 ### 💰 Cost Optimization
-✅ ECS Fargate (No EC2 costs)
-✅ Minimal resource allocation for containers
-✅ Single-AZ RDS (cost reduction)
-✅ On-demand only
-✅ Optional S3 lifecycle policies
-✅ CloudWatch logs retention with expiration
+- ✅ ECS Fargate (No EC2 costs)
+- ✅ Minimal resource allocation for containers
+- ✅ Single-AZ RDS (cost reduction)
+- ✅ On-demand only
+- ✅ Optional S3 lifecycle policies
+- ✅ CloudWatch logs retention with expiration
 ### 📦 Project Structure
 .
-├── app/
-│   ├── api/
-│   ├── auth/
-├── frontend/
-└── terraform/
-    ├── main.tf
-    ├── modules
-    |    ├── alb
-    |    |    ├── main.tf
-    |    |    ├── outputs.tf
-    |    |    └── variables.tf
-    |    ├── ecr
-    |    |    ├── main.tf
-    |    |    └── outputs.tf
-    |    |
-    |    ├── ecs
-    |    │    ├── main.tf
-    |    │    └── variables.tf
-    |    ├── iam
-    |    │    ├── main.tf
-    |    │    └── outputs.tf
-    |    ├── rds
-    |    │    ├── main.tf
-    |    │    ├── outputs.tf
-    |    │    └── variables.tf
-    |    ├── security
-    |    │    ├── main.tf
-    |    │    ├── outputs.tf
-    |    │    └── variables.tf
-    |    └── vpc
-    |         ├── main.tf
-    |         ├── outputs.tf
-    |         ├── route_tables.tf
-    |         └── variables.tf
-    ├── outputs.tf
-    ├── provider.tf
-    ├── terraform.tfstate
-    ├── terraform.tfstate.backup
-    └── variables.tf
+- ├── app/
+- │   ├── api/
+- │   ├── auth/
+- ├── frontend/
+- └── terraform/
+-     ├── main.tf
+-     ├── modules
+-     |    ├── alb
+-     |    |    ├── main.tf
+-     |    |    ├── outputs.tf
+-     |    |    └── variables.tf
+-     |    ├── ecr
+-     |    |    ├── main.tf
+-     |    |    └── outputs.tf
+-     |    |
+-     |    ├── ecs
+-     |    │    ├── main.tf
+-     |    │    └── variables.tf
+-     |    ├── iam
+-     |    │    ├── main.tf
+-     |    │    └── outputs.tf
+-     |    ├── rds
+-     |    │    ├── main.tf
+-     |    │    ├── outputs.tf
+-     |    │    └── variables.tf
+-     |    ├── security
+-     |    │    ├── main.tf
+-     |    │    ├── outputs.tf
+-     |    │    └── variables.tf
+-     |    └── vpc
+-     |         ├── main.tf
+-     |         ├── outputs.tf
+-     |         ├── route_tables.tf
+-     |         └── variables.tf
+-     ├── outputs.tf
+-     ├── provider.tf
+-     ├── terraform.tfstate
+-     ├── terraform.tfstate.backup
+-     └── variables.tf
 ## 🚀 How to Run
 
 ### 1️⃣ Clone the repository:

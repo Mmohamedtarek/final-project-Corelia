@@ -172,45 +172,44 @@ aws ecs update-service \
 - ✅ CloudWatch logs retention with expiration
 ### 📦 Project Structure
 .
-- ├── app/
-- │   ├── api/
-- │   ├── auth/
-- ├── frontend/
-- └── terraform/
--     ├── main.tf
--     ├── modules
--     |    ├── alb
--     |    |    ├── main.tf
--     |    |    ├── outputs.tf
--     |    |    └── variables.tf
--     |    ├── ecr
--     |    |    ├── main.tf
--     |    |    └── outputs.tf
--     |    |
--     |    ├── ecs
--     |    │    ├── main.tf
--     |    │    └── variables.tf
--     |    ├── iam
--     |    │    ├── main.tf
--     |    │    └── outputs.tf
--     |    ├── rds
--     |    │    ├── main.tf
--     |    │    ├── outputs.tf
--     |    │    └── variables.tf
--     |    ├── security
--     |    │    ├── main.tf
--     |    │    ├── outputs.tf
--     |    │    └── variables.tf
--     |    └── vpc
--     |         ├── main.tf
--     |         ├── outputs.tf
--     |         ├── route_tables.tf
--     |         └── variables.tf
--     ├── outputs.tf
--     ├── provider.tf
--     ├── terraform.tfstate
--     ├── terraform.tfstate.backup
--     └── variables.tf
+├── app/
+│   ├── api/
+│   └── auth/
+├── frontend/
+└── terraform/
+    ├── main.tf
+    ├── provider.tf
+    ├── outputs.tf
+    ├── variables.tf
+    ├── terraform.tfstate
+    ├── terraform.tfstate.backup
+    └── modules/
+        ├── alb/
+        │   ├── main.tf
+        │   ├── outputs.tf
+        │   └── variables.tf
+        ├── ecr/
+        │   ├── main.tf
+        │   └── outputs.tf
+        ├── ecs/
+        │   ├── main.tf
+        │   └── variables.tf
+        ├── iam/
+        │   ├── main.tf
+        │   └── outputs.tf
+        ├── rds/
+        │   ├── main.tf
+        │   ├── outputs.tf
+        │   └── variables.tf
+        ├── security/
+        │   ├── main.tf
+        │   ├── outputs.tf
+        │   └── variables.tf
+        └── vpc/
+            ├── main.tf
+            ├── outputs.tf
+            ├── route_tables.tf
+            └── variables.tf
 ## 🚀 How to Run
 
 ### 1️⃣ Clone the repository:

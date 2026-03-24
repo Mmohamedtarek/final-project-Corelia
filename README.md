@@ -90,7 +90,7 @@ git push origin main
 ```
 
 ## 🔹 Pipeline Stages
-1️⃣ Build Stage
+### 1️⃣ Build Stage
 
 Build Docker images:
 
@@ -99,7 +99,7 @@ docker build -t api:latest ./app/api
 docker build -t auth:latest ./app/auth
 docker build -t frontend:v1 ./frontend
 ```
-2️⃣ Security Scan (Trivy)
+### 2️⃣ Security Scan (Trivy)
 
 Scan images for vulnerabilities:
 
@@ -107,7 +107,7 @@ Scan images for vulnerabilities:
 trivy image --severity HIGH,CRITICAL api:latest
 ```
 
-📊 Trivy Scan Results
+### 📊 Trivy Scan Results
 
 API Scan
  Python (python-pkg)
@@ -125,7 +125,7 @@ Frontend Scan
 ===========================
 Total: 20 (HIGH: 15, CRITICAL: 5)
 
-3️⃣ Push to Amazon ECR
+### 3️⃣ Push to Amazon ECR
 
 Authenticate with AWS and push images:
 
@@ -134,12 +134,12 @@ docker push $ECR_REGISTRY/api:latest
 docker push $ECR_REGISTRY/auth:latest
 docker push $ECR_REGISTRY/frontend:v1
 ```
-4️⃣ Infrastructure Provisioning
+### 4️⃣ Infrastructure Provisioning
 ```bash
 terraform init
 terraform apply -auto-approve
 ```
-5️⃣ Deployment (ECS)
+### 5️⃣ Deployment (ECS)
 
 Force new deployment:
 
@@ -213,39 +213,39 @@ No public DB access ✅
     └── variables.tf
 ## 🚀 How to Run
 
-1️⃣ Clone the repository:
+### 1️⃣ Clone the repository:
 
 ```bash
 git clone https://github.com/your-repo/project.git
 cd project
 ```
-2️⃣ Deploy Infrastructure:
+### 2️⃣ Deploy Infrastructure:
 
 ```bash
 cd terraform
 terraform init
 terraform apply -auto-approve
 ```
-3️⃣ Trigger CI/CD:
+### 3️⃣ Trigger CI/CD:
 
 ```bash
 git push origin main
 ```
 ## 📈 Key Features
-Fully automated CI/CD pipeline
-Infrastructure as Code (Terraform)
-Secure microservices architecture
-Integrated vulnerability scanning
-Production-ready deployment
-Scalable design
-📌 Notes
-Ensure AWS credentials are configured.
-Ensure GitLab variables are set:
-AWS_ACCESS_KEY_ID
-AWS_SECRET_ACCESS_KEY
-ECR_REGISTRY
-ECS_CLUSTER
-ECS_SERVICE
+- Fully automated CI/CD pipeline
+- Infrastructure as Code (Terraform)
+- Secure microservices architecture
+- Integrated vulnerability scanning
+- Production-ready deployment
+- Scalable design
+### 📌 Notes
+- Ensure AWS credentials are configured.
+- Ensure GitLab variables are set:
+- AWS_ACCESS_KEY_ID
+- AWS_SECRET_ACCESS_KEY
+- ECR_REGISTRY
+- ECS_CLUSTER
+- ECS_SERVICE
 ## 👨‍💻 Author
 
 Mohamed Tarek
